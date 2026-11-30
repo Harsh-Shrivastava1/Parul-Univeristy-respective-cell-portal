@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { smtpAddress, isConnectionError } = require('./smtpAddress');
 const { env } = require('../../config/env');
 const logger = require('../../config/logger');
 
@@ -114,8 +115,11 @@ async function getTransporter() {
   initializing = (async () => {
     activeSmtp = smtp;
     if (smtp.host && smtp.user) {
+      // Connects by IP when the server's DNS cannot resolve the host (see smtpAddress).
+      const addr = await smtpAddress(smtp.host);
       transporter = nodemailer.createTransport({
-        host: smtp.host,
+        host: addr.host,
+        ...(addr.servername ? { servername: addr.servername, tls: { servername: addr.servername } } : {}),
         port: smtp.port,
         secure: smtp.secure,
         auth: { user: smtp.user, pass: smtp.pass },
@@ -126,7 +130,7 @@ async function getTransporter() {
         rateDelta: env.email.poolRateDelta,
         rateLimit: env.email.poolRateLimit,
       });
-      logger.info('Email transport: configured SMTP (pooled)', { host: smtp.host, source: smtp.source });
+      logger.info('Email transport: configured SMTP (pooled)', { host: smtp.host, connectTo: addr.host, via: addr.via, source: smtp.source });
     } else {
       const testAccount = await nodemailer.createTestAccount();
       transporter = nodemailer.createTransport({
@@ -191,6 +195,13 @@ async function sendMail(original) {
     };
   } catch (err) {
     logger.error('Email send failed', { err: err && err.message, to: args.to });
+    // A network or DNS failure: rebuild the transport on the next attempt so
+    // the address is looked up again (and DNS-over-HTTPS kicks in if needed).
+    if (isConnectionError(err)) {
+      try { if (transporter) transporter.close(); } catch { /* already gone */ }
+      transporter = null;
+      initializing = null;
+    }
     return {
       status: 'failed',
       previewUrl: null,
