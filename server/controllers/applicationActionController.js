@@ -29,7 +29,8 @@ const now = () => new Date().toISOString();
  *    Reason mandatory. Notify: student + TEC (+ this department itself acted).
  */
 
-const TEC_INBOX = process.env.TEC_NOTIFY_EMAIL || 'internship.communication@paruluniversity.ac.in';
+// Internship Cell inbox: Admin → System Settings first, then TEC_NOTIFY_EMAIL.
+const { internshipCellInbox } = require('../services/email/inbox');
 // Every pre-join stage. "Ready To Join" is the window between the offer letter
 // and the student actually joining — still before joining, so still rejectable.
 const REJECTABLE = ['Selected For Training', 'Training In Progress', 'Training Completed', 'Ready To Join'];
@@ -140,8 +141,8 @@ const reject = asyncHandler(async (req, res) => {
 
   // Emails — student + TEC (best-effort).
   const data = { name: app.studentName, role: app.advertisementTitle, department: user.department, reason };
-  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'department_rejected', data }).catch(() => {});
-  sendTemplateEmail({ to: TEC_INBOX, toName: 'Internship Cell', template: 'department_rejected', data: { ...data, name: 'Internship Cell' } }).catch(() => {});
+  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'department_rejected', applicationId: app.id, data }).catch(() => {});
+  sendTemplateEmail({ to: await internshipCellInbox(), toName: 'Internship Cell', template: 'department_rejected', applicationId: app.id, data: { ...data, name: 'Internship Cell' } }).catch(() => {});
 
   res.json({ success: true, data: { status: 'Rejected by Department' } });
 });
@@ -190,8 +191,8 @@ const terminate = asyncHandler(async (req, res) => {
   await notifyTec('Internship terminated', `${app.studentName}'s internship was terminated by ${user.department}. Reason: ${reason}`, app.id);
 
   const data = { name: app.studentName, role: app.advertisementTitle, department: user.department, terminatedBy: user.department, reason };
-  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'terminated', data }).catch(() => {});
-  sendTemplateEmail({ to: TEC_INBOX, toName: 'Internship Cell', template: 'terminated', data: { ...data, name: 'Internship Cell' } }).catch(() => {});
+  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'terminated', applicationId: app.id, data }).catch(() => {});
+  sendTemplateEmail({ to: await internshipCellInbox(), toName: 'Internship Cell', template: 'terminated', applicationId: app.id, data: { ...data, name: 'Internship Cell' } }).catch(() => {});
 
   res.json({ success: true, data: { status: 'Terminated' } });
 });
@@ -244,7 +245,7 @@ const completeInternship = asyncHandler(async (req, res) => {
   await notifyTec('Internship completed', `${app.studentName}'s internship was marked completed by ${user.department}. Remarks: ${remarks}`, app.id);
 
   const data = { name: app.studentName, role: app.advertisementTitle, department: user.department, completedBy: user.department, remarks };
-  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'internship_completed', data }).catch(() => {});
+  sendTemplateEmail({ to: app.email, toName: app.studentName, template: 'internship_completed', applicationId: app.id, data }).catch(() => {});
   // No TEC email here by design: the TEC inbox receives mail only for training
   // completion, student joined, and reject/terminate alerts (CHANGE_REQUESTS
   // Part B.7). The in-portal notifyTec() above still records it for TEC.
