@@ -29,7 +29,7 @@ const now = () => new Date().toISOString();
  *    Reason mandatory. Notify: student + TEC (+ this department itself acted).
  */
 
-const TEC_INBOX = process.env.TEC_NOTIFY_EMAIL || 'collegepurposeparul@gmail.com';
+const TEC_INBOX = process.env.TEC_NOTIFY_EMAIL || 'internship.communication@paruluniversity.ac.in';
 // Every pre-join stage. "Ready To Join" is the window between the offer letter
 // and the student actually joining — still before joining, so still rejectable.
 const REJECTABLE = ['Selected For Training', 'Training In Progress', 'Training Completed', 'Ready To Join'];

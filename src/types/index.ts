@@ -56,7 +56,7 @@ export interface Training {
   reportingLocation: string;
   joiningDate: string;
   reportingTime: string;
-  duration: number; // in weeks or days
+  duration: number; // in days
   status: 'ASSIGNED' | 'ACTIVE' | 'COMPLETED';
 }
 

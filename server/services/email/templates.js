@@ -9,6 +9,13 @@
  * CommonJS port of the TEC reference registry — branding/HTML kept verbatim.
  */
 
+
+/** Training duration is stored in days: show "30 days", keep any text as is. */
+const inDays = (v) => {
+  if (v === undefined || v === null || v === '') return v;
+  return /^\d+$/.test(String(v).trim()) ? `${String(v).trim()} day${Number(v) === 1 ? '' : 's'}` : v;
+};
+
 const BRAND = 'Internship Management System';
 const ORG = 'Parul University · Internship Cell';
 const ACCENT = '#4f46e5';
@@ -273,7 +280,7 @@ const LIFECYCLE_TEMPLATES = {
         ['Reporting Location', d.reportingLocation],
         ['Reporting Time', d.reportingTime],
         ['Start Date', d.startDate],
-        ['Duration', d.duration],
+        ['Duration', inDays(d.duration)],
       ]) +
       p(`We wish you a productive and rewarding training experience.`) +
       signoff(),
@@ -290,7 +297,7 @@ const LIFECYCLE_TEMPLATES = {
         ['Reporting Location', d.reportingLocation],
         ['Reporting Time', d.reportingTime],
         ['Start Date', d.startDate],
-        ['Duration', d.duration],
+        ['Duration', inDays(d.duration)],
       ]) +
       (d.message ? p(esc(d.message)) : '') +
       signoff(),

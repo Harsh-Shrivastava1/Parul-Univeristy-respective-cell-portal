@@ -41,7 +41,9 @@ function validateTrainingInput(body, { partial = false } = {}) {
   set('reportingTime', 'Reporting time', MAX.time, true);
   if (b.duration !== undefined) {
     const d = Number(b.duration);
-    if (!Number.isFinite(d) || d < 1 || d > 104) throw new ApiError(400, 'Duration must be between 1 and 104.');
+    // In days (the form asks "Duration (Days)"). The old cap of 104 came from
+    // a weeks reading and refused any training longer than ~3 months.
+    if (!Number.isFinite(d) || d < 1 || d > 365) throw new ApiError(400, 'Duration must be between 1 and 365 days.');
     out.duration = Math.round(d);
   } else if (!partial) {
     throw new ApiError(400, 'Duration is required.');

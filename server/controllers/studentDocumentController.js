@@ -6,12 +6,18 @@ const Student = require('../models/Student');
 const Application = require('../models/Application');
 const { readDocument, readAttendanceForm, buildTrainingApplicationForm, fmtDate } = require('../services/documentService');
 
-/** Add N weeks to an ISO date, returning YYYY-MM-DD (or '' if not computable). */
-function addWeeks(iso, weeks) {
-  if (!iso || !weeks) return '';
+/**
+ * Last day of a training that starts on `iso` and lasts `days` days (the
+ * coordinator enters the duration in days), as YYYY-MM-DD, or '' if not
+ * computable. Inclusive: 30 days from 1 Dec ends on 30 Dec. This used to add
+ * the number as WEEKS, so a 30-day training printed an end date 7 months out.
+ */
+function endDate(iso, days) {
+  const n = Number(days);
+  if (!iso || !Number.isFinite(n) || n < 1) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  d.setDate(d.getDate() + Number(weeks) * 7);
+  d.setDate(d.getDate() + Math.round(n) - 1);
   return d.toISOString().slice(0, 10);
 }
 
@@ -75,7 +81,7 @@ const downloadTrainingApplication = asyncHandler(async (req, res) => {
   }).lean();
 
   const fromIso = training.joiningDate || training.startDate || '';
-  const toIso = addWeeks(fromIso, training.duration);
+  const toIso = endDate(fromIso, training.duration);
 
   const internshipDepartment =
     (application && application.assignedDepartment) ||

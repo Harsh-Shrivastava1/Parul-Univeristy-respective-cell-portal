@@ -61,7 +61,7 @@ async function generateAttendanceForm(training, student, generatedBy = 'system')
   line(`Location: ${training.reportingLocation || '—'}`);
   line(`Start: ${fmtDate(training.joiningDate || training.startDate)}`);
   line(`Reporting Time: ${training.reportingTime || '—'}`);
-  line(`Duration: ${training.duration || '—'}`);
+  line(`Duration: ${training.duration ? `${training.duration} day${Number(training.duration) === 1 ? '' : 's'}` : '—'}`);
   y -= 8;
   line('Attendance Record', { heading: true });
   page.drawText('Date            Session            Signature', { x: left, y, size: 10, font: bold });
